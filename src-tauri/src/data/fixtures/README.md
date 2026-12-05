@@ -9,7 +9,7 @@ Captured 2026-09-03 from the lab described in `docs/LAB-ENVIRONMENT.md`
 ## Why these exist
 
 Before this, every sheet test built its own XML by hand. That only ever proves
-the parser copes with shapes we already imagined — and the shapes are the hard
+the parser copes with shapes we already imagined, and the shapes are the hard
 part of vim25. Top-level arrays are named after the field's declared *type*
 (`<VirtualDevice xsi:type="VirtualDisk">`, `<VirtualMachineSnapshotTree>`),
 while arrays *nested inside* a data object repeat the *field* name instead.
@@ -96,5 +96,5 @@ passed.
 Capture is a plain `RetrievePropertiesEx` against a live vCenter, sliced to one
 `<objects>` element and passed through the sanitiser. If you re-capture, re-read
 the sanitisation table above and confirm no identifying value survives before
-committing — the deny-list check exists because the first attempt leaked a
+committing: the deny-list check exists because the first attempt leaked a
 truncated hostname embedded in a swap-file name.

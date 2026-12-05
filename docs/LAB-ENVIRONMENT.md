@@ -4,7 +4,7 @@ The vCenter Invar is developed and verified against: what it holds, how it
 behaves, and which results from it are expected rather than bugs.
 
 Documented 2026-09-03, from live queries against the environment itself. Counts
-drift as the lab changes — see [Inventory volatility](#inventory-volatility),
+drift as the lab changes: see [Inventory volatility](#inventory-volatility),
 which matters more here than in a typical lab.
 
 > **Renamed 2026-09-04, and not yet applied to the lab.** When the tool was
@@ -38,7 +38,7 @@ which matters more here than in a typical lab.
 | Host and IP | see `LAB-CREDENTIALS.local.md` (untracked) |
 | Username | `administrator@vsphere.local` |
 | Password | see `LAB-CREDENTIALS.local.md` (untracked) |
-| Certificate | Self-signed, issued by `CN=CA, DC=vsphere, DC=local` — the HTTP client must skip verification (`skip_cert_verify: true`) |
+| Certificate | Self-signed, issued by `CN=CA, DC=vsphere, DC=local`: the HTTP client must skip verification (`skip_cert_verify: true`) |
 | Product | VMware vCenter Server 9.1.1.0, build 25712839 (`apiVersion` 9.1.1.0). Upgraded from 9.1.0.0300 build 25629530 on 2026-09-03 by VCF; the ESXi hosts were still on 9.1.0.0200 at that point. |
 
 This is the **management vCenter of a VCF 9 fleet**, and it manages the three
@@ -67,13 +67,13 @@ cargo run --example verify -- vInfo      # env-var driven, nothing persisted
 ```
 
 The **app** is a different story. It reads `config.json`, and on Windows that
-file is written with default ACLs — see
+file is written with default ACLs, see
 [Security](#security-storing-the-password) below before you use the GUI.
 
 ### Smoke test
 
 ```bash
-# REST login — should return {"value":"<token>"}
+# REST login: should return {"value":"<token>"}
 curl -sk -X POST -u "$VC_USER:$VC_PASS" \
   "https://$VC_HOST/rest/com/vmware/cis/session"
 
@@ -124,13 +124,13 @@ Identical physical boxes, and real server hardware rather than nested ESXi:
 | | |
 |---|---|
 | Model | HPE ProLiant DL380 Gen10 |
-| CPU | 2 × Intel Xeon Gold 6252 @ 2.10 GHz — 48 cores, 96 threads, HT active |
+| CPU | 2 × Intel Xeon Gold 6252 @ 2.10 GHz: 48 cores, 96 threads, HT active |
 | ESXi | 9.1.0.0200, build 25557999 |
 | NICs / HBAs | 6 / 1 |
 | Memory tiering | DRAM only |
 
 All three have an NTP server configured and `ntpd` running, so they produce
-**no vHealth findings** — see below.
+**no vHealth findings**: see below.
 
 ### Datastores
 
@@ -144,7 +144,7 @@ All three have an NTP server configured and `ntpd` running, so they produce
 Essentially everything lives on the vSAN datastore. That single fact drives the
 biggest surprise in the vHealth sheet, below.
 
-### `invar-fixture-01` — a VM created for testing
+### `invar-fixture-01`: a VM created for testing
 
 This VM exists only to give the test corpus two shapes the lab otherwise lacked.
 It is powered off, has no disk and no NIC, and carries:
@@ -154,7 +154,7 @@ It is powered off, has no disk and no NIC, and carries:
 - a **`VirtualUSB` device** on a USB controller, which is what vUSB parses.
 
 Before it existed, both code paths were exercised only by hand-written XML. It
-is safe to delete — the annotation on the VM says so — but deleting it takes
+is safe to delete (the annotation on the VM says so), but deleting it takes
 vUSB back to zero rows and removes the only nested snapshot, so the fixtures in
 `src-tauri/src/data/fixtures/` should be regarded as the durable record.
 
@@ -164,12 +164,12 @@ This is a **VCF 9 management domain running vSphere Supervisor**, so most VMs ar
 Kubernetes-related rather than classic server VMs: `SupervisorControlPlaneVM`,
 `cci-ns-controller-manager-*`, `harbor-*`, `argocd-*`, Avi service engines,
 `vSAN File Service Node (1..3)`. There are also names containing spaces and
-parentheses, which is useful — they exercise quoting and XML escaping that a lab
+parentheses, which is useful: they exercise quoting and XML escaping that a lab
 of tidy names would not.
 
 ---
 
-## Expected empty results — not bugs
+## Expected empty results: not bugs
 
 Verified 2026-09-03 by inspecting raw `RetrievePropertiesEx` responses. A blank
 column here is a fact about the lab, not a broken property path. **Check this
@@ -179,14 +179,14 @@ list before "fixing" an empty column.**
 |---|---|---|---|
 | vDisk | `Raw LUN ID`, `Raw Comp. Mode` | 0/345 | No RDMs exist. All 345 disks are `VirtualDiskFlatVer2BackingInfo`; not one is `RawDiskMapping*`, so `Raw` is `False` everywhere and the two RDM-only columns have nothing to report. |
 | vHost | `NVMe Tier GiB` | 0/3 | Memory tiering reports `DRAM` only. No NVMe tier is configured. |
-| vHost | `Current EVC` | 0/3 | EVC is not enabled on the cluster. `Max EVC` *is* populated — that asymmetry is correct. |
+| vHost | `Current EVC` | 0/3 | EVC is not enabled on the cluster. `Max EVC` *is* populated: that asymmetry is correct. |
 | vHost | `DNS Search Order` | 0/3 | No search domains configured on the hosts. |
 | vInfo | `DNS Name` | 99/161 | Requires VMware Tools to report a hostname. Many Supervisor pod VMs and all powered-off VMs do not. |
 | vInfo | `Primary IP Address` | 97/161 | Same cause as `DNS Name`. |
-| vInfo | `CPU Usage (%)` | 79/161 | Needs `summary.runtime.maxCpuUsage`, which a powered-off VM does not report. The code deliberately leaves this empty rather than writing `0` — 0 % and "not reported" are different facts. |
+| vInfo | `CPU Usage (%)` | 79/161 | Needs `summary.runtime.maxCpuUsage`, which a powered-off VM does not report. The code deliberately leaves this empty rather than writing `0`: 0 % and "not reported" are different facts. |
 | vInfo | `Annotation` | 46/161 | Most VMs simply carry no annotation. |
 | vHealth | NTP / NTPD findings | 0 | All three hosts have NTP servers set and `ntpd` running. A clean result. |
-| all | vCLS exclusion | never fires | **No VM in this lab is named `vCLS-*`.** The `starts_with("vCLS-")` filter in `common.rs` and `vinfo.rs` is inert here, so it is *not* exercised against the live lab — only by unit tests. Do not read a passing lab run as evidence that filter works. |
+| all | vCLS exclusion | never fires | **No VM in this lab is named `vCLS-*`.** The `starts_with("vCLS-")` filter in `common.rs` and `vinfo.rs` is inert here, so it is *not* exercised against the live lab, only by unit tests. Do not read a passing lab run as evidence that filter works. |
 | all (CSV) | formula defusing | never fires | **No cell in a full export begins with `=`, `+`, `@` or a control character** (checked across all 26 sheets, 2026-09-10), so `export::defuse_formula` never triggers here. Like the vCLS filter, only unit tests cover it. A green lab run says nothing about CSV injection. |
 | vNetwork | `Network` | 178/234 | 56 NICs use `VirtualEthernetCardLegacyNetworkBackingInfo`, whose `deviceName` comes back empty. Their VMs do report `guest.net`, but the guest names none of those NICs either, so no source supplies a name. |
 | vNetwork | `IPv4 Address` | 97/234 | Comes from `guest.net`, which needs VMware Tools. |
@@ -201,8 +201,8 @@ vSwitch or port group at all, so RVTools' `vSwitch` and `vPort` sheets parsed
 nothing.
 
 `invar-vSwitch` and its port group `invar-pg` (VLAN 101) were created on
-**esx01 only** to fix that. The switch is **isolated — no physical NIC is
-attached** — so it carries no traffic and cannot affect existing networking.
+**esx01 only** to fix that. The switch is **isolated: no physical NIC is
+attached**, so it carries no traffic and cannot affect existing networking.
 Both sheets now have one real row each.
 
 To remove them, on `networkSystem-12`:
@@ -234,7 +234,7 @@ Two more partial columns worth knowing before they look like defects:
 stayed `connected` and green throughout, and the fixture captured before the
 upgrade still contains the value, so this is a real change and not a misreading.
 
-Nothing was changed while the upgrade was in flight — rewriting a verified path
+Nothing was changed while the upgrade was in flight: rewriting a verified path
 on the strength of a transient state is how wrong code gets locked in. The audit
 was re-run once 9.1.1 was stable across three probes, the property was still
 gone, and only then was the code changed.
@@ -266,7 +266,7 @@ never the VM name:
 ```
 
 So the check fires for every VM and always will, on any vSAN-backed inventory.
-This is the code faithfully reproducing RVTools' rule, not a defect — real
+This is the code faithfully reproducing RVTools' rule, not a defect: real
 RVTools behaves the same way against vSAN. It does mean **vHealth's row count here
 is dominated by one check**: 166 rows = 161 Foldername + 3 Snapshot + 2 CDROM + 0 NTP/NTPD.
 
@@ -281,7 +281,7 @@ VMs, created by ESX Agent Manager rather than by a person.
 ephemeral pod VMs continuously. During a single verification session a VM named
 `metrics-aggregator-c97c7598f-59qcn` was replaced by
 `metrics-aggregator-5757665c6d-8262q`, changing vInfo by one row, vDisk by three
-and vHealth by one — between two runs minutes apart.
+and vHealth by one, between two runs minutes apart.
 
 Consequences for anyone comparing runs:
 
@@ -296,7 +296,7 @@ Consequences for anyone comparing runs:
 Observed counts sat around 161/3/345/3/166 (vInfo/vHost/vDisk/vSnapshot/vHealth)
 on 2026-09-03, and 160/3/342/3/165 an hour later. On 2026-09-10 the same five
 read **113/3/320/5/120**. All of these are correct for the moment they were
-taken — treat any number in this file as a shape, not an assertion.
+taken: treat any number in this file as a shape, not an assertion.
 
 **Do not count rows by counting lines.** VM annotations contain newlines, so a
 quoted CSV field can span several lines: on 2026-09-10 vInfo held 113 records
@@ -323,7 +323,7 @@ cargo run --example session_audit                       # open vCenter sessions
 belonged to `administrator@vsphere.local` and the rest to VCF's own service
 accounts (`wcp-storage-user-*`, `svc-vcfsp-vc-*`, `ssp-op-*`), many logged in
 for **six days or more**. A large total here is normal and is not evidence of a
-leak — read the "as \<user\>" figure, not the total.
+leak: read the "as \<user\>" figure, not the total.
 
 Two quirks worth knowing before you trust a number from this sheet:
 
@@ -337,7 +337,7 @@ Two quirks worth knowing before you trust a number from this sheet:
 
 Both read the app's own `config.json`, dump every table as JSON for diffing, and
 write a real xlsx. `parity_probe` uses only function signatures that are
-identical at `cf626b8` and `1ef59b3`, so it compiles and runs at either commit —
+identical at `cf626b8` and `1ef59b3`, so it compiles and runs at either commit,
 that is how the Phase 0 refactor was verified. See the verification section of
 `docs/PARITY-PLAN.md` for the result.
 

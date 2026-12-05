@@ -886,7 +886,7 @@
     // vHealth is the one sheet measured in checks rather than columns: all 3 of
     // its RVTools columns exist, the gap is Zombie and Performance tip.
     ["vHealth",       7,  5, "partial", "P5", "checks"],
-    ["vMetaData",     4,  4, "done",    "—"],
+    ["vMetaData",     4,  4, "done",    "n/a"],
   ];
 
   const STATE_LABEL = {
@@ -911,7 +911,7 @@
     el.className = "sheet" + (state === "blocked" ? " is-blocked" : "");
     el.tabIndex = 0;
     el.title = `${name}: ${have} of ${total} ${measure} (${pct}%) · ${STATE_LABEL[state]}`
-      + (phase !== "—" ? ` · ${phase}` : "");
+      + (phase !== "n/a" ? ` · ${phase}` : "");
 
     const nameEl = document.createElement("span");
     nameEl.className = "name";
@@ -938,7 +938,7 @@
     stateChip.textContent = STATE_LABEL[state];
     meta.appendChild(stateChip);
 
-    if (phase !== "—") {
+    if (phase !== "n/a") {
       const phaseChip = document.createElement("span");
       phaseChip.className = "chip phase";
       phaseChip.textContent = phase;

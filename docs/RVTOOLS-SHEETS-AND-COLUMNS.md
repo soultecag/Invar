@@ -67,7 +67,7 @@ export from the lab and reading it back with openpyxl.
 | Integers | `#,##0`, right aligned | same |
 | Decimals | `#,##0.00`, right aligned | same |
 | Dates | real Excel serials, `yyyy/MM/dd HH:mm:ss` | same |
-| Booleans | the text `True` / `False` — **not** Excel booleans | same |
+| Booleans | the text `True` / `False`, **not** Excel booleans | same |
 | Freeze panes | `B2` (first row *and* first column) | same |
 | AutoFilter | `A1` to the last cell, header included | same |
 | Default row height | 15 | same |
@@ -90,7 +90,7 @@ Two deliberate differences:
   `rust_xlsxwriter` does not expose the split variant.
 
 Timestamps are written as vCenter reports them (UTC), not converted to local
-time — converting would silently relabel every date in the export.
+time: converting would silently relabel every date in the export.
 
 ---
 
@@ -345,7 +345,7 @@ equivalent and does not fake one.
 > **Correction (verified 2026-08-31).** The note that this needs
 > EventManager / AlarmManager aggregation is **wrong**. Every row in the
 > reference export is a check RVTools computes itself from inventory it has
-> already collected — there is not a single vCenter alarm in the sheet. The 43
+> already collected: there is not a single vCenter alarm in the sheet. The 43
 > rows break down as: Foldername 10, CDROM 10, Zombie 6, NTP 5, NTPD 5,
 > Snapshot 5, Performance tip 2.
 
@@ -364,8 +364,8 @@ Name, Message, Message type
 | `Foldername` | `Inconsistent Foldername! VMname = {vm} Foldername = {folder}` | folder in `config.files.vmPathName` vs VM name, **case-sensitive** | yes |
 | `CDROM` | `VM has a CDROM device connected! {label}` | `VirtualCdrom` with `connectable.connected` | yes |
 | `Snapshot` | `VM has an active snapshot! {name} created on {yyyy/MM/dd HH:mm:ss}` | `snapshot.rootSnapshotList`, flattened | yes |
-| `Zombie` | `Possibly a Zombie vmdk file! Please check.` | datastore file walk vs registered disks | **no** — needs `HostDatastoreBrowser` / `SearchDatastoreSubFolders` |
-| `Performance tip` | `In-Memory VM performance improvement possible! Please check documentation` | unknown | **no** — trigger not determinable from the export |
+| `Zombie` | `Possibly a Zombie vmdk file! Please check.` | datastore file walk vs registered disks | **no**: needs `HostDatastoreBrowser` / `SearchDatastoreSubFolders` |
+| `Performance tip` | `In-Memory VM performance improvement possible! Please check documentation` | unknown | **no**: trigger not determinable from the export |
 
 RVTools emits host findings before VM findings, and groups a VM's findings
 together; we do the same.

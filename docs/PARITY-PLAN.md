@@ -151,7 +151,7 @@ The first column is not the app: it was derived independently from captured
 `RetrievePropertiesEx` responses, replicating each sheet's row logic. So the two
 builds agree with each other *and* with vCenter.
 
-Comparison went further than row counts — every cell was diffed, joining rows on
+Comparison went further than row counts: every cell was diffed, joining rows on
 a natural key. All five sheets are identical in all three pairings
 (old/new, new-per-sheet/new-shared, old/new-shared) except for live counters
 (`CPU Usage (%)`, `Memory Usage (%)`, `CPU usage %`), which drift between any two
@@ -163,7 +163,7 @@ pod VMs appear and disappear between runs. Comparisons were bracketed to
 distinguish that churn from a code difference; the only key-level differences
 seen were such VMs, never a value difference on a VM present in both runs.
 
-Still unverified: the GUI itself has not been run on Windows — the fetch and
+Still unverified: the GUI itself has not been run on Windows. The fetch and
 export paths were driven through the library API, not the Tauri window.
 
 ### Inventory path index, 2026-09-03
@@ -174,7 +174,7 @@ for free.
 
 The query shape was confirmed live before any property path was written.
 `parent` comes back as
-`<val type="Folder" xsi:type="ManagedObjectReference">group-v4</val>` — `xsi:type`
+`<val type="Folder" xsi:type="ManagedObjectReference">group-v4</val>`: `xsi:type`
 only says "this is a reference", while the plain `type` attribute carries the
 managed-object type the walk needs. Reading that beats inferring a type from the
 moref prefix, which would work right up until it did not.
@@ -203,20 +203,20 @@ does not show; vHealth gets none, being three columns wide. `SheetSpec` declares
 which via `RowSource`, and `Table::extend_from` does the work once.
 
 Verified live: all three columns populate on every row (161 vInfo, 345 vDisk,
-3 vSnapshot, 3 vHost), with real folder names — `vSpherePods`, `vm`,
-`vcf-management-services`, `ESX Agents` — and row counts unchanged.
+3 vSnapshot, 3 vHost), with real folder names: `vSpherePods`, `vm`,
+`vcf-management-services`, `ESX Agents`, and row counts unchanged.
 
 ### Captured fixtures, 2026-09-03
 
 `src-tauri/src/data/fixtures/` holds five real `RetrievePropertiesEx`
-`<objects>` elements — four VMs and one host — sanitised so the public repo
+`<objects>` elements (four VMs and one host), sanitised so the public repo
 carries no lab identifiers while element names, `xsi:type`, nesting and ordering
 stay byte-identical to what vCenter sent. `snapshot::test_support::captured_snapshot`
 assembles them into a snapshot, and every sheet now has tests that run over real
 responses. Test count went from 23 to 46.
 
 The payoff was immediate: an assertion written from imagination said a
-snapshot's `state` matches the VM's current power state. The capture disagreed —
+snapshot's `state` matches the VM's current power state. The capture disagreed:
 `state` records the VM's state when the snapshot was taken, so a running VM
 carries a `poweredOff` snapshot. A hand-written fixture would have encoded the
 wrong meaning and passed.
@@ -241,7 +241,7 @@ Phase 0 exists.
 
 All seven sheets exist: vCPU, vMemory, vTools, vNetwork, vPartition, vCD, vUSB.
 The app is at **13 of 27 sheets**, and the promise that they would add no
-inventory walks held — measured, not assumed. A full 12-sheet export does the
+inventory walks held, measured, not assumed. A full 12-sheet export does the
 same 3 walks a 5-sheet export did; only the VM property union grew, 33 → 67.
 
 Live row counts: vInfo/vCPU/vMemory/vTools 162 each, vDisk 345, vPartition 791,
@@ -270,14 +270,14 @@ Two need new object types, but still plain flat retrieves:
 `dvSwitch` (27) via `DistributedVirtualSwitch`, `dvPort` (38) via
 `DistributedVirtualPortgroup`.
 
-Takes the app to 20 sheets. Size: M. **Done** — see below.
+Takes the app to 20 sheets. Size: M. **Done**. See below.
 
 ### Phase 2 landed, 2026-09-03
 
 All seven sheets exist: vHBA, vNIC, vSwitch, vPort, vSC_VMK, dvSwitch, dvPort.
 The app is at **20 of 27 sheets**.
 
-Walks went 3 to 5. The five host sheets add none — they widen the existing
+Walks went 3 to 5. The five host sheets add none. They widen the existing
 HostSystem fetch (41 to 47 properties). The two extra are the new object types,
 which genuinely need their own queries: a `DistributedVirtualSwitch` and a
 `DistributedVirtualPortgroup` carry different properties, so unlike the
@@ -285,7 +285,7 @@ container walk they cannot share one propSet.
 
 `DistributedVirtualSwitch` also joined the container walk (name and parent
 only), because dvPort references its switch by moref and a `Network` view does
-**not** return switches — only portgroups, which are a Network subclass. Without
+**not** return switches, only portgroups, which are a Network subclass. Without
 that, dvPort's Switch column would have shown `dvs-20`.
 
 Live row counts: vHBA 3, vNIC 18, vSwitch 1, vPort 1, dvSwitch 1, dvPort 60,
@@ -298,14 +298,14 @@ port group were created on one host (`invar-vSwitch` / `invar-pg`, no
 uplinks, see `docs/LAB-ENVIRONMENT.md`). Both sheets now have a real row.
 
 That immediately corrected the port-group reader. A `HostPortGroup` carries
-`computedPolicy` — the effective settings, including what it inherits from the
-switch — alongside `spec/policy`, which holds only what was explicitly set. The
+`computedPolicy`: the effective settings, including what it inherits from the
+switch, alongside `spec/policy`, which holds only what was explicitly set. The
 first implementation read the spec, so a group inheriting its teaming showed an
 empty `Policy`. Also learned: `numPorts` on a switch is the elastic count ESXi
 allocated, not the number requested.
 
 A host's view of a distributed switch is a `proxySwitch` and is deliberately
-*not* counted as a standard switch — RVTools separates them, and merging would
+*not* counted as a standard switch. RVTools separates them, and merging would
 double-report the same networking.
 
 Partial columns, all explained rather than left to look like bugs: vNIC's Speed,
@@ -344,7 +344,7 @@ vSource 1, vRP 43, vCluster 1, vHost 3, vHBA 3, vNIC 18, vSwitch 1, vPort 1,
 dvSwitch 1, dvPort 59, vSC_VMK 18, vDatastore 4, vLicense 1, vHealth 171.
 
 `licenses` is a `LicenseManagerLicenseInfo[]`, so its elements carry the type
-name — a first pass looking for the field name found zero and would have
+name: a first pass looking for the field name found zero and would have
 shipped an empty sheet with no error. An evaluation licence reports `total = 0`
 meaning unlimited rather than exhausted, and is passed through as stated.
 
@@ -358,14 +358,14 @@ against a live vCenter, reading the property sets straight off `data::SHEETS`
 so there is no list to keep in sync. Ground rule 1 governs the moment code is
 written; this applies it continuously, because an upgrade can retire a path
 that was verified perfectly well against the previous build, and a retired path
-does not error — it silently empties a column.
+does not error: it silently empties a column.
 
 It earned that immediately. Against 9.1.0.0300.25629530 and again against
 9.1.1.0.25712839 after the VCF upgrade:
 
 - `summary.currentEVCModeKey` returns for no host. Expected: EVC is off.
 - `hardware.systemInfo.serialNumber` returned for every host on 9.1.0.0300 and
-  for none on 9.1.1 — the upgrade retired it. The mapping was deliberately left
+  for none on 9.1.1: the upgrade retired it. The mapping was deliberately left
   alone while the upgrade was in flight, re-audited once 9.1.1 was stable, and
   only then changed: `Serial number` now falls back to
   `otherIdentifyingInfo/SerialNumberTag`, which reports the same value. The
@@ -380,7 +380,7 @@ vSnapshot 5, vSource 1, vRP 43, vCluster 1, vHost 3, vHBA 3, vNIC 18, vSwitch 1,
 vPort 1, dvSwitch 1, dvPort 59, vSC_VMK 18, vDatastore 4, vLicense 1,
 vHealth 171.
 
-The audit found **122 properties, 120 still returning** — every
+The audit found **122 properties, 120 still returning**: every
 `VirtualMachine`, `DistributedVirtualSwitch`, `DistributedVirtualPortgroup` and
 `ClusterComputeResource` path survived the upgrade untouched. The two that did
 not are `summary.currentEVCModeKey` (EVC is off, expected) and the serial number
@@ -415,7 +415,7 @@ vCenter 9.1.1:
 
 No path was written from RVTools' column names alone. `probe_candidates`
 bisects a list of candidate paths against a live vCenter, which matters because
-vim25 **faults the entire retrieve** if one path does not exist on the type —
+vim25 **faults the entire retrieve** if one path does not exist on the type,
 a single bad guess empties every sheet, not one column. It separated three
 outcomes:
 
@@ -437,7 +437,7 @@ outcomes:
 name rather than a moref. Walk count is unchanged.
 
 Verified live: every new column carries data, none is empty. The partial ones
-are all explainable — `PowerOn` 98/164 (running VMs only), `DAS protection`
+are all explainable: `PowerOn` 98/164 (running VMs only), `DAS protection`
 71/164 (HA-protected VMs), `Resource pool` 156/164 (templates have none).
 
 Still short of RVTools' full 89 on vInfo. What remains is mostly per-NIC
@@ -461,7 +461,7 @@ gap. Do not invent a trigger.
 
 Completing Phase 5 reaches 27 of 27 sheets.
 
-### vMultiPath landed, 2026-09-03 — and it was not a blocker
+### vMultiPath landed, 2026-09-03, and it was not a blocker
 
 The plan sized this as an L, on the belief it needed `HostMultipathInfo` from an
 API area the app could not reach. It did not. `config.storageDevice.multipathInfo`
@@ -475,7 +475,7 @@ something a blocker: the cost of checking was one query.
 
 The two properties are shaped differently, and the pair is a compact example of
 the rule in `CLAUDE.md`. `scsiLun` is a top-level array, so its elements carry
-the declared type name — `<ScsiLun xsi:type="HostScsiDisk">`. `multipathInfo` is
+the declared type name: `<ScsiLun xsi:type="HostScsiDisk">`. `multipathInfo` is
 a single object, so the LUNs beneath it repeat the *field* name `<lun>`, and each
 LUN's paths repeat `<path>`. Reading either the wrong way yields no rows and no
 error.
@@ -483,7 +483,7 @@ error.
 A row is a path, not a device: the sheet exists to show that a LUN is reachable
 more than one way and which way is live. Live: 18 rows across 3 hosts, every
 column populated. The lab's disks are local SAS with one path each, so `Working
-path` is true throughout — correct, but not much of a test of the multi-path
+path` is true throughout: correct, but not much of a test of the multi-path
 case this sheet is named for.
 
 **26 of 27 sheets.** Only `vFileInfo` remains, and that one is a real blocker:
@@ -491,7 +491,7 @@ it needs `HostDatastoreBrowser` and `SearchDatastoreSubFolders`, a genuinely
 different API area, and the walk is expensive enough that it should be opt-in
 rather than part of every export. It also unlocks vHealth's `Zombie` check.
 
-### vFileInfo landed, 2026-09-03 — 27 of 27
+### vFileInfo landed, 2026-09-03: 27 of 27
 
 Unlike vMultiPath, this one really was a blocker, and the measurement is the
 reason it is built the way it is:
@@ -503,14 +503,14 @@ reason it is built the way it is:
 
 So the sheet is opt-in. It is excluded from the export, and each datastore gets
 a 15-second budget. That is deliberately short: a longer wait would be justified
-if waiting eventually worked, and here it does not — the choice is between
+if waiting eventually worked, and here it does not: the choice is between
 answering quickly with an honest gap and blocking for minutes to reach the same
 gap. A datastore that overruns is named in a warning on this sheet, and the
 others are still shown.
 
 Two mistakes were made building it and are worth recording. The first version
 returned `Err` when a datastore overran, which threw away the datastores that
-had answered — the exact "fail everything" behaviour the architecture notes warn
+had answered: the exact "fail everything" behaviour the architecture notes warn
 against. The second attached the warning to all 25 tables, telling 24 sheets
 about a datastore they never read; noise is how a real warning gets ignored.
 Both were caught by running the thing rather than by reading it.
@@ -594,7 +594,7 @@ The second item here is settled and recorded so it stays settled.
 
 1. **A vCenter to develop against: settled as of 2026-09-03.**
    The lab vCenter, a VCF 9 management domain running vSphere
-   Supervisor — 3 HPE DL380 Gen10 hosts, 161 VMs, vSAN-backed.
+   Supervisor: 3 HPE DL380 Gen10 hosts, 161 VMs, vSAN-backed.
    `docs/LAB-ENVIRONMENT.md` is re-documented against it and records the
    connection, how credentials are kept out of this public repo, and which empty
    results are expected there rather than bugs. The previous entry pointed at

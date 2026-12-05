@@ -1,7 +1,7 @@
 # vCenter Property Reference
 
 Extracted from a working implementation and **verified against a live vCenter
-9.1**. This is the expensive part of the project — each of these took curl
+9.1**. This is the expensive part of the project: each of these took curl
 round-trips to discover. Use it so you don't repeat that.
 
 Everything below is a *starting point*, not gospel: property availability varies
@@ -34,7 +34,7 @@ to get a `vmware_soap_session` cookie, then `RetrievePropertiesEx` on
 ```
 
 **Remember:** array-valued properties serialize elements named after the declared
-field *type*, not the field name — `config.hardware.device` yields
+field *type*, not the field name: `config.hardware.device` yields
 `<VirtualDevice xsi:type="VirtualDisk">`, `guest.disk` yields `<GuestDiskInfo>`,
 `snapshot.rootSnapshotList` yields `<VirtualMachineSnapshotTree>`. Get this wrong
 and you get zero rows with no error.
@@ -58,7 +58,7 @@ These cover object listing; almost everything else needs SOAP.
 
 Note: `/rest/vcenter/*` and `/api/vcenter/*` are different namespaces with
 different coverage, but share session tokens. Per-host and per-VM *detail*
-endpoints largely do not exist — that's why SOAP is unavoidable.
+endpoints largely do not exist: that's why SOAP is unavoidable.
 
 ---
 
@@ -76,7 +76,7 @@ config.distributedVirtualSwitch
 
 ### HostSystem
 
-Backs the vHost sheet. The `config.network.*` and `config.storageDevice.hostBusAdapter` arrays back vNIC/vSwitch/vPort/vSC_VMK/vHBA — one query can serve all five.
+Backs the vHost sheet. The `config.network.*` and `config.storageDevice.hostBusAdapter` arrays back vNIC/vSwitch/vPort/vSC_VMK/vHBA: one query can serve all five.
 
 ```
 config.dateTimeInfo.timeZone.name
@@ -141,7 +141,7 @@ summary.quickStats.overallCpuUsage
 
 ### VirtualMachine
 
-Backs vInfo, vCPU, vMemory, vTools. `config.hardware.device` backs vDisk/vNetwork/vCD/vUSB — one query serves all four, so fetch it once and split.
+Backs vInfo, vCPU, vMemory, vTools. `config.hardware.device` backs vDisk/vNetwork/vCD/vUSB: one query serves all four, so fetch it once and split.
 
 ```
 config.annotation
@@ -210,9 +210,9 @@ summary.productInfo
 
 ### Also useful
 
-- `RetrieveServiceContent` on `ServiceInstance` — **needs no authentication**;
+- `RetrieveServiceContent` on `ServiceInstance`: **needs no authentication**;
   returns vCenter name/version/build/API version (backs vSource).
-- `SessionManager` / `sessionList` — count open sessions; invaluable for
+- `SessionManager` / `sessionList`: count open sessions; invaluable for
   confirming you aren't leaking them.
 
 ---

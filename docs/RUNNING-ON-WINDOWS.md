@@ -3,14 +3,14 @@
 How to build and run the Invar app on Windows 10/11, from a clean
 machine to a shipped installer.
 
-> **Testing status — verified on Windows 11 (26200) against the live lab,
+> **Testing status: verified on Windows 11 (26200) against the live lab,
 > 2026-09-10.** clippy and the 151 tests pass; the headless exporter and the
 > desktop app both authenticate through **Windows Credential Manager**, read
 > inventory, and write an identical 26-sheet workbook. The GUI renders, the
 > settings dialog never displays a stored password, `Test` reports the vCenter
 > build, XLSX export through the native save dialog works, and the app shuts
 > down leaving no orphaned process and no password on disk. Both installers
-> were installed, run and uninstalled cleanly — see
+> were installed, run and uninstalled cleanly. See
 > [Choosing an installer](#choosing-an-installer).
 
 ---
@@ -23,10 +23,10 @@ Four things, in this order. All commands are **PowerShell**.
 |---|---|
 | Visual Studio Build Tools 2022 (C++) | Rust's MSVC toolchain needs `link.exe` and the Windows SDK |
 | Rust (stable, MSVC) | the backend |
-| Node.js LTS (20+) | only to run the Tauri CLI — there is no frontend build step |
+| Node.js LTS (20+) | only to run the Tauri CLI: there is no frontend build step |
 | WebView2 Runtime | the window the UI renders in. **Already present on Windows 11** and on most patched Windows 10 |
 
-### The quick way — winget
+### The quick way: winget
 
 ```powershell
 winget install --id Microsoft.VisualStudio.2022.BuildTools --override "--wait --quiet --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"
@@ -44,7 +44,7 @@ winget install --id OpenJS.NodeJS.LTS
 winget install --id Git.Git
 ```
 
-Windows 10 only — Windows 11 already has it:
+Windows 10 only (Windows 11 already has it):
 
 ```powershell
 winget install --id Microsoft.EdgeWebView2Runtime
@@ -54,12 +54,12 @@ winget install --id Microsoft.EdgeWebView2Runtime
 
 ### Manual downloads, if winget is unavailable
 
-- Build Tools — <https://visualstudio.microsoft.com/visual-cpp-build-tools/>
+- Build Tools: <https://visualstudio.microsoft.com/visual-cpp-build-tools/>
   In the installer, tick **Desktop development with C++**. That workload is the
   requirement; the full Visual Studio IDE is not needed.
-- Rust — <https://rustup.rs> (take the default `x86_64-pc-windows-msvc` host)
-- Node.js LTS — <https://nodejs.org>
-- WebView2 Evergreen Bootstrapper —
+- Rust: <https://rustup.rs> (take the default `x86_64-pc-windows-msvc` host)
+- Node.js LTS: <https://nodejs.org>
+- WebView2 Evergreen Bootstrapper:
   <https://developer.microsoft.com/microsoft-edge/webview2/>
 
 ### Confirm the toolchain
@@ -99,7 +99,7 @@ cd Invar
 npm install
 ```
 
-`npm install` pulls exactly one package — the Tauri CLI. The frontend is plain
+`npm install` pulls exactly one package: the Tauri CLI. The frontend is plain
 HTML/CSS/JS with no build step, so there is nothing to bundle or transpile.
 
 ---
@@ -114,7 +114,7 @@ The first build compiles the whole Rust dependency tree and takes roughly
 **5–15 minutes**. Later runs are seconds. The app window opens by itself.
 
 On first launch it will say *"No vCenter configured yet"*. Click **Settings**,
-add a host, username and password, then **Save** — it queries immediately.
+add a host, username and password, then **Save**. It queries immediately.
 
 ---
 
@@ -134,7 +134,7 @@ Open the folder with:
 explorer "$env:APPDATA\ch.soultec.invar"
 ```
 
-The file holds a **list** of connections — add as many vCenters as you like and
+The file holds a **list** of connections: add as many vCenters as you like and
 every sheet aggregates across all of them, tagging each row with its source in
 the `VI SDK Server` column:
 
@@ -152,7 +152,7 @@ the `VI SDK Server` column:
 
 **There is no `password` field, and adding one is not how you set a password.**
 Passwords live in Windows Credential Manager, keyed by service
-`ch.soultec.invar` and account `<host>|<username>` — for the example above,
+`ch.soultec.invar` and account `<host>|<username>`: for the example above,
 `vcenter.lab.local|administrator@vsphere.local`. Set one through
 the app's Settings dialog, or from PowerShell:
 
@@ -193,7 +193,7 @@ src-tauri\target\release\bundle\msi\
 src-tauri\target\release\bundle\nsis\
 ```
 
-The files are named from the product name and version in `tauri.conf.json` —
+The files are named from the product name and version in `tauri.conf.json`,
 currently *Invar* 0.1.0, so expect something close to
 `Invar_0.1.0_x64_en-US.msi` and
 `Invar_0.1.0_x64-setup.exe`.
@@ -219,23 +219,23 @@ uninstalling each on Windows 11:
 The MSI is the one to hand to Group Policy or Intune.
 
 Both ship `invar-export.exe` alongside `invar.exe`, but **neither adds the
-install directory to `PATH`** — invoke the exporter by full path, or add its
+install directory to `PATH`**: invoke the exporter by full path, or add its
 directory yourself.
 
 Both uninstallers remove every file, shortcut and registry entry they created.
 Neither removes your settings, and that is deliberate: `config.json` and the
 vCenter password in Credential Manager survive so a reinstall keeps working.
-**Uninstalling therefore leaves a vSphere credential on the machine** — clear it
+**Uninstalling therefore leaves a vSphere credential on the machine**: clear it
 by hand from *Credential Manager > Windows Credentials* (`ch.soultec.invar`) if
 that matters. The WebView2 data directory (`%LOCALAPPDATA%\ch.soultec.invar`,
 ~65 MB) is also left behind.
 
-A release build takes longer than a dev build — budget 10–20 minutes the first
+A release build takes longer than a dev build: budget 10–20 minutes the first
 time.
 
 **Tauri only builds for the platform it runs on.** This Windows installer must
 be built on Windows; a Mac cannot produce it. (Cross-compiling is blocked well
-before linking — the Windows resource compiler isn't available on macOS.)
+before linking: the Windows resource compiler isn't available on macOS.)
 
 **A locally built installer is unsigned**, so SmartScreen will show *"Windows
 protected your PC"* on first run. Choose **More info -> Run anyway**.
@@ -276,7 +276,7 @@ curl.exe -sk -X POST -u "administrator@vsphere.local:PASSWORD" https://vcenter.l
 ### Run a sheet without the UI
 
 The repo has console examples that exercise the same core fetch functions the
-app uses — handy for isolating a data problem from a UI problem:
+app uses, handy for isolating a data problem from a UI problem:
 
 ```powershell
 cd src-tauri
@@ -315,7 +315,7 @@ Remove-Item Env:VC_PASS
 cargo test
 ```
 
-Nine tests, no vCenter required — they run against captured vCenter XML.
+Nine tests, no vCenter required: they run against captured vCenter XML.
 
 ---
 
@@ -324,13 +324,13 @@ Nine tests, no vCenter required — they run against captured vCenter XML.
 **Session cleanup on exit.** vCenter sessions linger for ~30 minutes after the
 app goes away unless it logs out explicitly. Closing the window, or Ctrl-C in
 the terminal, triggers a clean logout. **Killing the process from Task Manager
-does not** — that session stays open until vCenter times it out. On Linux and
+does not**: that session stays open until vCenter times it out. On Linux and
 macOS the app also handles SIGTERM; Windows has no equivalent, so avoid
 force-killing it during testing. To check for strays, count `<UserSession>`
 entries as described in `LAB-ENVIRONMENT.md`.
 
 **Fonts.** The xlsx export uses Verdana 9pt to match RVTools. Verdana ships with
-Windows, so exports render exactly as RVTools' do — arguably more faithfully
+Windows, so exports render exactly as RVTools' do, arguably more faithfully
 than on macOS.
 
 **Excel.** Exported workbooks open in Excel with frozen panes at `B2` and
@@ -352,16 +352,16 @@ with CRLF. Nothing in the build cares.
 |---|---|---|
 | `error: linker 'link.exe' not found` | C++ build tools missing | Install Build Tools with the **Desktop development with C++** workload, then reopen PowerShell |
 | `error: linker 'link.exe' not found`, but `link.exe` **is** on disk under `…\BuildTools\VC\Tools\MSVC\…` | the tools are installed but not on `PATH`; a plain PowerShell session does not pick them up | Run the build from a **Developer PowerShell for VS 2022**, or import the environment first: `cmd /c '"C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Auxiliary\Build\vcvars64.bat" >nul && set'` and apply each `NAME=VALUE` to `$env:`. |
-| `link: extra operand …symbols.o` / `Try 'link --help'` when building from **Git Bash** | Git Bash puts GNU coreutils' `link` ahead of MSVC's `link.exe` on `PATH`, so cargo invokes the wrong one | Build from PowerShell, not Git Bash. The error names `link`, not `link.exe` — that is the tell. |
+| `link: extra operand …symbols.o` / `Try 'link --help'` when building from **Git Bash** | Git Bash puts GNU coreutils' `link` ahead of MSVC's `link.exe` on `PATH`, so cargo invokes the wrong one | Build from PowerShell, not Git Bash. The error names `link`, not `link.exe`. That is the tell. |
 | `error: Microsoft Visual C++ 14.0 or greater is required` | same | as above |
-| `os error 112` / `There is not enough space on the disk` mid-build | a debug tree runs to ~7 GB and a release tree to ~2 GB | `Remove-Item -Recurse -Force src-tauri\target\debug` — it is pure cargo cache and regenerates |
+| `os error 112` / `There is not enough space on the disk` mid-build | a debug tree runs to ~7 GB and a release tree to ~2 GB | `Remove-Item -Recurse -Force src-tauri\target\debug`: it is pure cargo cache and regenerates |
 | Build works, window is blank or never opens | WebView2 Runtime missing | Install the Evergreen Bootstrapper (Windows 10) |
 | `npm : command not found` after installing Node | `PATH` not refreshed | Close and reopen PowerShell |
-| Want to run without the Tauri CLI | the crate has a single binary, so `cargo run` works from `src-tauri\` | Prefer `npm run tauri dev` — it also watches for changes and rebuilds |
+| Want to run without the Tauri CLI | the crate has a single binary, so `cargo run` works from `src-tauri\` | Prefer `npm run tauri dev`: it also watches for changes and rebuilds |
 | `The system cannot find the path specified` from `npm run tauri build` | running from `src-tauri\` | Run npm scripts from the **repo root**; only `cargo` commands run from `src-tauri\` |
 | REST/SOAP calls fail with a certificate error | self-signed vCenter cert | Ensure `skip_cert_verify` is `true` in `config.json` |
-| App shows a warning banner naming one vCenter | that server was unreachable; the others still returned data | Check name resolution and credentials for the named host — the row counts shown exclude it |
-| `vSwitch` / `vPort` empty, `vHBA` WWN blank | not bugs — see `LAB-ENVIRONMENT.md` | no action |
+| App shows a warning banner naming one vCenter | that server was unreachable; the others still returned data | Check name resolution and credentials for the named host: the row counts shown exclude it |
+| `vSwitch` / `vPort` empty, `vHBA` WWN blank | not bugs: see `LAB-ENVIRONMENT.md` | no action |
 | SmartScreen blocks the installer | unsigned binary | **More info → Run anyway**, or code-sign it |
 | Builds are extremely slow | antivirus scanning `target\` | Add an exclusion for the repo directory |
 
