@@ -152,6 +152,7 @@ pub const SPEC: SheetSpec = SheetSpec {
     wants_licenses: false,
     wants_about: false,
     wants_files: false,
+    perf: crate::data::perf::Targets::NONE,
     // Each row is about a VM, so Datacenter / Cluster / Folder are appended by
     // the table renderer rather than restated here.
     source: RowSource::Vm,

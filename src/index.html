@@ -27,12 +27,16 @@
             <small>vCenter inventory</small>
           </span>
         </div>
-        <p class="nav-heading">Inventory</p>
-        <nav id="sheet-nav" class="nav"></nav>
+        <!-- Shown only when more than one vCenter is configured. Every view,
+             sheet and export follows it. -->
+        <label id="scope-wrap" class="scope" hidden>
+          <span>vCenter</span>
+          <select id="scope" aria-label="Which vCenter to show"></select>
+        </label>
+        <nav id="sheet-nav" class="nav" aria-label="Views and sheets"></nav>
         <div class="sidebar-footer">
           <button id="export" class="primary">Export XLSX</button>
           <button id="export-csv" class="ghost">Export CSV</button>
-          <button id="report" class="ghost">Topology Report</button>
           <button id="open-settings" class="ghost">Settings</button>
           <div id="theme-switch" class="theme-switch" role="group" aria-label="Appearance">
             <button type="button" value="system" title="Follow the operating system">System</button>
@@ -51,20 +55,24 @@
           </div>
           <div class="actions">
             <input id="filter" type="search" placeholder="Filter rows…" autocomplete="off" />
+            <select id="group-by" aria-label="Group rows by a column"></select>
+            <button id="download-html" class="ghost" hidden>Download HTML</button>
             <button id="refresh" class="primary">Refresh</button>
           </div>
         </header>
 
         <div id="warnings" class="warnings" hidden></div>
 
-        <div id="dashboard" class="dashboard" hidden></div>
+        <div id="view" class="dashboard" hidden></div>
 
         <div id="table-wrap" class="table-wrap">
           <table id="table">
             <thead><tr id="head-row"></tr></thead>
             <tbody id="body"></tbody>
+            <tfoot id="foot"></tfoot>
           </table>
         </div>
+        <div id="pager" class="pager" hidden></div>
       </main>
     </div>
 

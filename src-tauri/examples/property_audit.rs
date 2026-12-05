@@ -143,7 +143,7 @@ async fn main() {
     if dead.is_empty() {
         println!("All of them returned for at least one object.");
     } else {
-        println!("\n{} path(s) returned for NOTHING — each is a silently empty column:", dead.len());
+        println!("\n{} path(s) returned for NOTHING. Each is a silently empty column:", dead.len());
         for (ty, prop, asked) in &dead {
             println!("  {ty}.{prop}   asked for by: {asked}");
         }

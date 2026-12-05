@@ -172,7 +172,7 @@ async fn audit(
 
     println!("\n{}", conn.label());
     println!(
-        "  {} open session(s) total — {} as {}, {} other, plus this audit's own",
+        "  {} open session(s) total: {} as {}, {} other, plus this audit's own",
         all.len(),
         ours.len(),
         conn.username,
@@ -208,7 +208,7 @@ async fn audit(
             "  note: {stale_active}/{} session(s) report lastActiveTime == loginTime, so their \
              idle time is really just age{}",
             all.len(),
-            if trust_idle { "" } else { " — idle suppressed" }
+            if trust_idle { "" } else { " (idle suppressed)" }
         );
     }
 
@@ -228,8 +228,8 @@ async fn audit(
                 s.key,
                 s.ip_address,
                 mins(s.age_minutes(now)),
-                if trust_idle { mins(s.idle_minutes(now)) } else { "—".into() },
-                if s.user_agent.is_empty() { "—" } else { &s.user_agent },
+                if trust_idle { mins(s.idle_minutes(now)) } else { "n/a".into() },
+                if s.user_agent.is_empty() { "n/a" } else { &s.user_agent },
             );
         }
         println!("  (* is this audit's own session, excluded from the counts above)");

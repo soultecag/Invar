@@ -120,3 +120,37 @@ const BYTES_PER_MIB: f64 = 1024.0 * 1024.0;
 pub fn bytes_to_mib(bytes: i64) -> f64 {
     (bytes as f64 / BYTES_PER_MIB * 100.0).round() / 100.0
 }
+
+/// Size of one memory tier, by `HostMemoryTierInfo` type (`DRAM`, `NVMe`).
+///
+/// With memory tiering enabled — the default on this hardware in vSphere 9 —
+/// `hardware.memorySize` is DRAM *plus* the NVMe tier, so a host reporting
+/// 478 GiB may hold only 96 GiB of DRAM. The tiers are broken out rather than
+/// letting one number imply physical RAM.
+pub fn memory_tier_bytes(host: &ManagedObject, tier_type: &str) -> Option<i64> {
+    host.array_prop("hardware.memoryTierInfo")
+        .iter()
+        .find(|t| t.text_at("type").as_deref() == Some(tier_type))
+        .and_then(|t| t.text_at("size"))
+        .and_then(|s| s.parse().ok())
+}
+
+/// A host's physical DRAM: the DRAM tier where the host reports tiers, and
+/// `summary.hardware.memorySize` where it does not (no tiering, older ESXi).
+///
+/// This is the figure an HA restart or an N+1 estimate has to use. The NVMe
+/// tier extends memory for running workloads but is not where a restarted
+/// VM's memory reservation comes from.
+pub fn dram_bytes(host: &ManagedObject) -> Option<i64> {
+    memory_tier_bytes(host, "DRAM").or_else(|| host.i64_prop("summary.hardware.memorySize"))
+}
+
+/// GiB at a readable scale, for text meant for people rather than cells:
+/// `512.0 GiB`, `3.25 TiB`.
+pub fn format_gib(gib: f64) -> String {
+    if gib.abs() >= 1024.0 {
+        format!("{:.2} TiB", gib / 1024.0)
+    } else {
+        format!("{gib:.1} GiB")
+    }
+}

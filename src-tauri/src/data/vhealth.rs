@@ -204,6 +204,7 @@ pub const SPEC: SheetSpec = SheetSpec {
     wants_licenses: false,
     wants_about: false,
     wants_files: false,
+    perf: crate::data::perf::Targets::NONE,
     // RVTools' vHealth is three columns wide: Name, Message, Message type.
     // It gets no location columns.
     source: RowSource::None,

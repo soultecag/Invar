@@ -175,9 +175,40 @@ pub fn load(path: &PathBuf) -> Result<AppConfig, String> {
 /// naming the host, not skipped. Silently dropping a vCenter is how an
 /// inventory tool produces a short list that looks complete.
 pub fn resolve(cfg: &AppConfig) -> Result<Vec<VCenterConnection>, String> {
+    resolve_scoped(cfg, None)
+}
+
+/// [`resolve`], limited to the one vCenter `server` names (its label), or
+/// every vCenter when `server` is `None`.
+///
+/// The filter runs before any password is looked up, so a vCenter with no
+/// stored password does not stop anyone looking at a different one.
+/// `INVAR_PASSWORD_<n>` still counts over the whole list, as documented: the
+/// third connection reads `INVAR_PASSWORD_3` whether or not the first two are
+/// in scope.
+///
+/// A label that matches nothing is an error rather than an empty list. An
+/// empty list would render as an estate with no hosts, which is the short
+/// inventory that looks complete.
+pub fn resolve_scoped(
+    cfg: &AppConfig,
+    server: Option<&str>,
+) -> Result<Vec<VCenterConnection>, String> {
+    if let Some(wanted) = server {
+        if !cfg.connections.iter().any(|c| c.label() == wanted) {
+            let known: Vec<String> = cfg.connections.iter().map(|c| c.label()).collect();
+            return Err(format!(
+                "{wanted} is not one of the configured vCenters ({}).",
+                if known.is_empty() { "none are configured".to_string() } else { known.join(", ") }
+            ));
+        }
+    }
     let mut out = Vec::with_capacity(cfg.connections.len());
     let mut missing = Vec::new();
     for (i, conn) in cfg.connections.iter().enumerate() {
+        if server.is_some_and(|wanted| conn.label() != wanted) {
+            continue;
+        }
         let mut conn = conn.clone();
         conn.has_stored_password = false;
         let from_env = std::env::var(format!("INVAR_PASSWORD_{}", i + 1))
@@ -361,6 +392,35 @@ mod tests {
         assert!(!text.contains("has_stored_password"), "UI-only field leaked to disk: {text}");
 
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// One vCenter in scope: the other is not resolved at all, so its missing
+    /// password cannot fail the request, and the environment index still
+    /// counts over the full list.
+    #[test]
+    fn a_scoped_resolve_reads_only_that_vcenter() {
+        std::env::set_var("INVAR_PASSWORD_2", "second-from-env");
+        let cfg = AppConfig {
+            connections: vec![
+                VCenterConnection::new("vc-no-password.example.com", "admin"),
+                VCenterConnection::new("vc-scoped.example.com", "admin"),
+            ],
+        };
+        let conns = resolve_scoped(&cfg, Some("vc-scoped.example.com")).unwrap();
+        std::env::remove_var("INVAR_PASSWORD_2");
+        assert_eq!(conns.len(), 1);
+        assert_eq!(conns[0].label(), "vc-scoped.example.com");
+        assert_eq!(conns[0].password, "second-from-env");
+    }
+
+    #[test]
+    fn a_scope_naming_no_configured_vcenter_is_an_error() {
+        let cfg = AppConfig {
+            connections: vec![VCenterConnection::new("vc-a.example.com", "admin")],
+        };
+        let err = resolve_scoped(&cfg, Some("vc-gone.example.com")).unwrap_err();
+        assert!(err.contains("vc-gone.example.com"), "{err}");
+        assert!(err.contains("vc-a.example.com"), "{err}");
     }
 
     #[test]

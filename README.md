@@ -25,14 +25,44 @@ vPartition, vNetwork, vCD, vUSB, vSnapshot, vTools, vSource, vRP, vCluster,
 vHost, vHBA, vNIC, vSwitch, vPort, dvSwitch, dvPort, vSC_VMK, vDatastore,
 vMultiPath, vFileInfo, vLicense, vHealth and vMetaData.
 
-Alongside the tables it produces an HTML topology report, and a dashboard
-summarising capacity and utilisation across every configured vCenter.
+Alongside the tables:
+
+- **Environment Overview**: capacity and utilisation across every configured
+  vCenter, downloadable as a standalone HTML file.
+- **Topology**: hosts grouped by cluster, their datastores, and a line for every
+  mount. Hover to isolate one; click a host or datastore to open its impact.
+  Downloadable as a standalone HTML report.
+- **Impact**: what stops if one host or one datastore fails. Which running VMs
+  vSphere HA could restart, whether the rest of the cluster has the DRAM to take
+  them, and which VMs cannot restart anywhere because their files sit on storage
+  only that host mounts. Every host and datastore is ranked worst first.
+- **Cluster Capacity**: one row per cluster, hosts, cores and DRAM against VMs,
+  vCPUs and vRAM, and whether the cluster could lose its largest host and still
+  hold its running VMs' memory. Included in the workbook export.
+- **vHost Performance and vInfo Performance**: the newest realtime sample of
+  CPU, memory, network and disk for every host and every VM, read from vCenter's
+  performance manager. One 20-second sample, not an average, and each row says
+  when it was taken. Not RVTools sheets, so they come after RVTools' own in the
+  workbook.
+- **Totals and grouping** on every sheet: a totals row that follows the filter,
+  and group-by on any column that is not an amount. Amounts are summed, usage
+  percentages averaged, and ratios such as `Free %` or `vCPUs per Core`
+  recomputed from the totals rather than averaged.
+- **Paging**: 5 to 500 rows per page, or all of them, 25 by default. The totals
+  row always covers every page, not just the one on screen.
+- **One vCenter or all of them**: a picker at the top of the sidebar narrows
+  every view and every export to one configured vCenter.
+- **API Explorer**: send one read-only request to a vCenter and read the raw
+  answer. A REST `GET`, a property read on any managed object type, or a SOAP
+  operation from a fixed read-only list. Useful for checking what a vCenter
+  actually returns before trusting a column built on it.
 
 ## Screenshots
 
 The app has a light and a dark theme, and follows the operating system unless
 you pick one with the System / Light / Dark switch in the sidebar. These images
-follow your GitHub theme the same way.
+follow your GitHub theme the same way. They show an invented two-vCenter estate,
+not a real one.
 
 **Environment Overview**: capacity and utilisation across every configured vCenter.
 
@@ -41,12 +71,41 @@ follow your GitHub theme the same way.
   <img alt="Environment Overview dashboard" src="docs/screenshots/overview-light.png">
 </picture>
 
-**vInfo**: one sortable, filterable table per RVTools sheet. The hairline under
-each column header shows how much of that column vCenter actually populated.
+**Topology**: hosts by cluster, the datastores they mount, and a line for every mount.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/topology-dark.png">
+  <img alt="Topology view" src="docs/screenshots/topology-light.png">
+</picture>
+
+**Impact**: what stops if one host or one datastore fails, worst first.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/impact-dark.png">
+  <img alt="Impact view" src="docs/screenshots/impact-light.png">
+</picture>
+
+**Cluster Capacity**: whether each cluster could lose its largest host and still hold its running VMs.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/cluster-capacity-dark.png">
+  <img alt="Cluster Capacity sheet" src="docs/screenshots/cluster-capacity-light.png">
+</picture>
+
+**vInfo**: one sortable, filterable table per RVTools sheet, paged, with a totals row
+that covers every page. The hairline under each column header shows how much of
+that column vCenter actually populated.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/vinfo-dark.png">
   <img alt="vInfo sheet" src="docs/screenshots/vinfo-light.png">
+</picture>
+
+**vInfo Performance**: the newest realtime sample of CPU, memory, network and disk per VM.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/performance-dark.png">
+  <img alt="vInfo Performance sheet" src="docs/screenshots/performance-light.png">
 </picture>
 
 **vHealth**: RVTools' health checks, computed from the inventory already read.
@@ -54,6 +113,13 @@ each column header shows how much of that column vCenter actually populated.
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/vhealth-dark.png">
   <img alt="vHealth sheet" src="docs/screenshots/vhealth-light.png">
+</picture>
+
+**API Explorer**: one read-only request to a vCenter, and its answer exactly as received.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/explorer-dark.png">
+  <img alt="API Explorer" src="docs/screenshots/explorer-light.png">
 </picture>
 
 **Settings**: several vCenters at once, with passwords kept in the OS credential store.
@@ -71,7 +137,7 @@ Download the build for your platform from the
 | Platform | File |
 |---|---|
 | macOS | `Invar_<version>_universal.dmg` (Apple silicon and Intel) |
-| Windows | `Invar_<version>_x64-setup.exe`, or the `.msi` — see below |
+| Windows | `Invar_<version>_x64-setup.exe`, or the `.msi` (see below) |
 | Linux | `.deb`, `.rpm` or `.AppImage` |
 
 On Windows the two installers differ in more than packaging. The
@@ -97,6 +163,9 @@ Linux packages need `libwebkit2gtk-4.1-0` and `libgtk-3-0`, which the `.deb` and
 Invar was built for more than one server from the start. Add as many as you
 like in Settings; every sheet concatenates their rows and tags each one with the
 vCenter it came from, in the `VI SDK Server` column that RVTools also uses.
+
+To look at one of them on its own, pick it at the top of the sidebar. Every view
+and every export then covers that vCenter only, until you switch back to all.
 
 If one vCenter is unreachable, the others still report. The missing one is named
 in a warning above the table rather than being quietly left out, because a short
@@ -129,6 +198,9 @@ invar-export --csv /srv/inventory/today
 
 # Just the sheets you need
 invar-export --xlsx out.xlsx --sheets vInfo,vHost,vDatastore
+
+# Just one of the configured vCenters
+invar-export --xlsx out.xlsx --server vcenter01.corp.example
 ```
 
 It reads the same `config.json` the desktop app writes, so a vCenter configured

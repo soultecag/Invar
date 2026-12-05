@@ -53,8 +53,10 @@ impl SoapClient {
         })
     }
 
-    /// Send one SOAP call and return the parsed `<Body>` contents.
-    pub async fn call(&self, body: &str) -> Result<Element, String> {
+    /// Send one SOAP call and return the HTTP status and the response text
+    /// exactly as received, fault or not. The API Explorer shows this; every
+    /// other caller wants [`call`](Self::call).
+    pub async fn call_raw(&self, body: &str) -> Result<(reqwest::StatusCode, String), String> {
         let mut req = self
             .http
             .post(&self.url)
@@ -64,12 +66,16 @@ impl SoapClient {
         if let Some(c) = &self.cookie {
             req = req.header("Cookie", c.clone());
         }
-
         let resp = req.send().await.map_err(|e| format!("SOAP request failed: {e}"))?;
         let status = resp.status();
         let text = resp.text().await.map_err(|e| format!("could not read SOAP response: {e}"))?;
-        let root = xml::parse(&text)?;
+        Ok((status, text))
+    }
 
+    /// Send one SOAP call and return the parsed `<Body>` contents.
+    pub async fn call(&self, body: &str) -> Result<Element, String> {
+        let (status, text) = self.call_raw(body).await?;
+        let root = xml::parse(&text)?;
         if let Some(fault) = root.find("Fault") {
             let msg = fault
                 .find("localizedMessage")
@@ -81,7 +87,6 @@ impl SoapClient {
         if !status.is_success() {
             return Err(format!("SOAP call returned HTTP {status}"));
         }
-
         root.find("Body")
             .cloned()
             .ok_or_else(|| "SOAP response had no Body".to_string())
@@ -145,7 +150,7 @@ impl SoapClient {
     /// Verified against the lab: a view over Folder + Datacenter +
     /// ComputeResource returns all three, and a `ComputeResource` view also
     /// yields `ClusterComputeResource`, which is its subclass.
-    async fn create_container_view(&self, obj_types: &[&str]) -> Result<String, String> {
+    pub(crate) async fn create_container_view(&self, obj_types: &[&str]) -> Result<String, String> {
         let types: String = obj_types
             .iter()
             .map(|t| format!("<vim25:type>{}</vim25:type>", xml_escape(t)))
@@ -159,7 +164,7 @@ impl SoapClient {
             .ok_or_else(|| format!("CreateContainerView for {obj_types:?} returned no view"))
     }
 
-    async fn destroy_view(&self, view: &str) -> Result<(), String> {
+    pub(crate) async fn destroy_view(&self, view: &str) -> Result<(), String> {
         let body = format!(
             r#"<vim25:DestroyView><vim25:_this type="ContainerView">{}</vim25:_this></vim25:DestroyView>"#,
             xml_escape(view)

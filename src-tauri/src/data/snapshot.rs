@@ -149,6 +149,10 @@ pub struct InventorySnapshot {
     /// asked for the walk, which is deliberate: it is the one fetch in the app
     /// that reads filesystems rather than inventory, and it can take minutes.
     pub datastore_files: Vec<crate::vcenter::xml::Element>,
+    /// The newest performance sample per host and VM, for the two performance
+    /// sheets. Empty unless one of them asked: it is the one input to a sheet
+    /// that is not inventory, and it costs a `QueryPerf` per hundred entities.
+    pub perf: super::perf::Perf,
     /// Parts of the fetch that failed without invalidating the rest.
     ///
     /// A datastore whose file walk overruns belongs here rather than in an
@@ -176,6 +180,7 @@ impl InventorySnapshot {
         want_licenses: bool,
         want_about: bool,
         want_files: bool,
+        perf_targets: super::perf::Targets,
     ) -> Result<Self, String> {
         // Every VM-derived sheet resolves `runtime.host` to a host name, so a
         // VM fetch always implies at least the hosts' names. This is the walk
@@ -307,6 +312,10 @@ impl InventorySnapshot {
             }
         }
 
+        // After hosts and VMs, because which of them are worth sampling
+        // depends on their power and connection state.
+        let perf = super::perf::fetch(session, &hosts, &vms, perf_targets).await;
+
         let host_names = hosts
             .iter()
             .filter_map(|h| h.str_prop("name").map(|n| (h.moref.clone(), n)))
@@ -326,6 +335,7 @@ impl InventorySnapshot {
             license_manager,
             about,
             datastore_files,
+            perf,
             warnings,
             paths,
         })
@@ -362,6 +372,7 @@ impl InventorySnapshot {
             license_manager: None,
             about: None,
             datastore_files: Vec::new(),
+            perf: super::perf::Perf::default(),
             warnings: Vec::new(),
             paths,
         }
@@ -373,6 +384,12 @@ impl InventorySnapshot {
         files: Vec<crate::vcenter::xml::Element>,
     ) -> Self {
         self.datastore_files = files;
+        self
+    }
+
+    /// Performance samples, for tests of the performance sheets.
+    pub fn with_perf(mut self, perf: super::perf::Perf) -> Self {
+        self.perf = perf;
         self
     }
 
@@ -503,6 +520,9 @@ pub struct SheetSpec {
     /// Whether this sheet needs the datastore file walk. Only vFileInfo does,
     /// and it is excluded from the export because of what the walk costs.
     pub wants_files: bool,
+    /// Which entities this sheet wants performance samples for. Only the two
+    /// performance sheets ask; `Targets::NONE` everywhere else.
+    pub perf: super::perf::Targets,
     /// What each row describes, which decides its location columns.
     pub source: RowSource,
     /// Pure by design: all I/O happened when the snapshot was built.
@@ -549,10 +569,22 @@ pub async fn fetch_tables_with_progress(
     cache: &SessionCache,
     progress: &(dyn Fn(Progress) + Sync),
 ) -> Vec<Table> {
-    let vm_sets: Vec<&[&'static str]> =
+    let perf_targets = specs
+        .iter()
+        .fold(super::perf::Targets::NONE, |t, s| t.union(s.perf));
+    let mut vm_sets: Vec<&[&'static str]> =
         specs.iter().flat_map(|s| s.vm_props.iter().copied()).collect();
-    let host_sets: Vec<&[&'static str]> =
+    let mut host_sets: Vec<&[&'static str]> =
         specs.iter().flat_map(|s| s.host_props.iter().copied()).collect();
+    // The sampler chooses whom to ask by power and connection state, so those
+    // properties ride along whenever any sheet wants samples. A VM is judged
+    // by its host's connection, so VM samples need the host set too.
+    if perf_targets.any() {
+        host_sets.push(super::perf::HOST_PROPS);
+    }
+    if perf_targets.vms {
+        vm_sets.push(super::perf::VM_PROPS);
+    }
     let dvs_sets: Vec<&[&'static str]> =
         specs.iter().flat_map(|s| s.dvs_props.iter().copied()).collect();
     let dvpg_sets: Vec<&[&'static str]> =
@@ -615,6 +647,7 @@ pub async fn fetch_tables_with_progress(
                     want_licenses,
                     want_about,
                     want_files,
+                    perf_targets,
                 )
                 .await
             }
@@ -656,6 +689,10 @@ pub async fn fetch_tables_with_progress(
                 for w in &snapshot.warnings {
                     table.warnings.push(format!("{label}: {w}"));
                 }
+            }
+            // Likewise for samples: a VM sheet hears about VMs only.
+            for w in snapshot.perf.warnings_for(spec.perf) {
+                table.warnings.push(format!("{label}: {w}"));
             }
         }
         progress(Progress { stage: format!("Finished {label}"), done: (i + 1) * 2, total });

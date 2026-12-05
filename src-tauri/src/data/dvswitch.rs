@@ -95,6 +95,7 @@ pub const SPEC: SheetSpec = SheetSpec {
     wants_licenses: false,
     wants_about: false,
     wants_files: false,
+    perf: crate::data::perf::Targets::NONE,
     // The sheet carries its own Datacenter column, in RVTools' position; it is
     // not a host- or VM-derived sheet, so it gets no generic location columns.
     source: RowSource::None,

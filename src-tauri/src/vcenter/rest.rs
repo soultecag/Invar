@@ -73,6 +73,36 @@ impl RestClient {
         resp.json().await.map_err(|e| format!("GET {path} returned non-JSON: {e}"))
     }
 
+    /// GET a path and return the status, content type and body as received,
+    /// whatever the status. The API Explorer shows this; the token is sent but
+    /// never returned.
+    pub async fn get_raw(
+        &self,
+        path: &str,
+    ) -> Result<(reqwest::StatusCode, Option<String>, String), String> {
+        let token = self.token.as_ref().ok_or("REST client is not logged in")?;
+        let resp = self
+            .http
+            .get(format!("{}{path}", self.base))
+            .header("vmware-api-session-id", token)
+            .send()
+            .await
+            .map_err(|e| format!("GET {path} failed: {e}"))?;
+        let status = resp.status();
+        let content_type = resp
+            .headers()
+            .get(reqwest::header::CONTENT_TYPE)
+            .and_then(|v| v.to_str().ok())
+            .map(str::to_string);
+        let text = resp.text().await.map_err(|e| format!("could not read the response to GET {path}: {e}"))?;
+        Ok((status, content_type, text))
+    }
+
+    /// The base URL every path is appended to, `https://host`.
+    pub fn base(&self) -> &str {
+        &self.base
+    }
+
     /// GET a legacy `/rest/*` endpoint and unwrap its `value` envelope.
     pub async fn get_value(&self, path: &str) -> Result<Value, String> {
         let body = self.get(path).await?;

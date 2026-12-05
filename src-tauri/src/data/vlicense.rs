@@ -75,6 +75,7 @@ pub const SPEC: SheetSpec = SheetSpec {
     wants_licenses: true,
     wants_about: false,
     wants_files: false,
+    perf: crate::data::perf::Targets::NONE,
     source: RowSource::None,
     rows,
 };

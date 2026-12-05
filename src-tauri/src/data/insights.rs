@@ -6,7 +6,8 @@
 //! against the live vCenter.
 
 use super::common::{vm_totals_by_host, VM_TOTALS_PROPS};
-use super::topology::{fetch_topology_core, DatastoreNode};
+use super::topology::{fetch_topology_core, DatastoreNode, ServerTopology};
+use crate::vcenter::soap::ManagedObject;
 use crate::vcenter::{Session, VCenterConnection};
 use serde::Serialize;
 
@@ -76,6 +77,24 @@ pub struct Insights {
 }
 
 impl Insights {
+    /// Round, order and derive once every server has been folded in.
+    pub(crate) fn finalize(&mut self) {
+        self.dram_gib = round2(self.dram_gib);
+        self.memory_total_gib = round2(self.memory_total_gib);
+        self.vram_gib = round2(self.vram_gib);
+        self.storage_capacity_gib = round2(self.storage_capacity_gib);
+        self.storage_used_gib = round2(self.storage_used_gib);
+        self.storage_free_gib = round2(self.storage_free_gib);
+        for t in &mut self.storage_by_type {
+            t.capacity_gib = round2(t.capacity_gib);
+            t.used_gib = round2(t.used_gib);
+        }
+        self.storage_by_type.sort_by(|a, b| b.capacity_gib.total_cmp(&a.capacity_gib));
+        self.top_datastores.sort_by(|a, b| b.used_percent.total_cmp(&a.used_percent));
+        self.top_datastores.truncate(8);
+        self.finish();
+    }
+
     /// Fill the derived fields once every server has been folded in.
     fn finish(&mut self) {
         self.storage_used_percent = if self.storage_capacity_gib > 0.0 {
@@ -98,7 +117,14 @@ async fn accumulate(session: &Session, server: &str, out: &mut Insights) -> Resu
     // The dashboard is not a sheet, so it does its own VM read rather than
     // joining a sheet snapshot. Same property set, so the rollup is identical.
     let vms = session.soap.retrieve("VirtualMachine", VM_TOTALS_PROPS).await?;
-    let vm_totals = vm_totals_by_host(&vms);
+    fold(&topology, &vms, server, out);
+    Ok(())
+}
+
+/// Add one vCenter's topology and VMs to the rollup. Pure, so the overview's
+/// arithmetic can be exercised without a vCenter.
+pub(crate) fn fold(topology: &ServerTopology, vms: &[ManagedObject], server: &str, out: &mut Insights) {
+    let vm_totals = vm_totals_by_host(vms);
 
     out.servers.push(server.to_string());
     out.datacenters += topology.datacenters.len();
@@ -159,8 +185,6 @@ async fn accumulate(session: &Session, server: &str, out: &mut Insights) -> Resu
 
         out.top_datastores.push(usage(ds, server));
     }
-
-    Ok(())
 }
 
 fn usage(ds: &DatastoreNode, server: &str) -> DatastoreUsage {
@@ -195,20 +219,113 @@ pub async fn fetch_insights_all(
         }
     }
 
-    out.dram_gib = round2(out.dram_gib);
-    out.memory_total_gib = round2(out.memory_total_gib);
-    out.vram_gib = round2(out.vram_gib);
-    out.storage_capacity_gib = round2(out.storage_capacity_gib);
-    out.storage_used_gib = round2(out.storage_used_gib);
-    out.storage_free_gib = round2(out.storage_free_gib);
-    for t in &mut out.storage_by_type {
-        t.capacity_gib = round2(t.capacity_gib);
-        t.used_gib = round2(t.used_gib);
-    }
-    out.storage_by_type.sort_by(|a, b| b.capacity_gib.total_cmp(&a.capacity_gib));
-    out.top_datastores.sort_by(|a, b| b.used_percent.total_cmp(&a.used_percent));
-    out.top_datastores.truncate(8);
-    out.finish();
-
+    out.finalize();
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::data::snapshot::test_support::vm;
+    use crate::data::topology::HostNode;
+
+    fn host(moref: &str, cluster: Option<&str>, state: &str, maint: bool, dram: Option<f64>) -> HostNode {
+        HostNode {
+            moref: moref.into(),
+            name: format!("{moref}.example"),
+            cluster: cluster.map(Into::into),
+            connection_state: Some(state.into()),
+            in_maintenance: maint,
+            cpu_cores: Some(16),
+            memory_gib: Some(640.0),
+            dram_gib: dram,
+        }
+    }
+
+    fn store(name: &str, kind: &str, capacity: f64, free: f64) -> DatastoreNode {
+        DatastoreNode {
+            moref: format!("ds-{name}"),
+            name: name.into(),
+            kind: Some(kind.into()),
+            capacity_gib: Some(capacity),
+            free_gib: Some(free),
+            vm_count: 0,
+            mounted_by: vec![],
+            accessible: Some(true),
+        }
+    }
+
+    fn topology() -> ServerTopology {
+        ServerTopology {
+            server: "vc".into(),
+            datacenters: vec!["dc".into()],
+            clusters: vec![(
+                "prod".into(),
+                vec![host("host-1", Some("prod"), "connected", false, Some(128.0)), host("host-2", Some("prod"), "connected", true, None)],
+            )],
+            standalone_hosts: vec![host("host-3", None, "disconnected", false, Some(64.0))],
+            datastores: vec![store("a", "VMFS", 1000.0, 100.0), store("b", "VMFS", 1000.0, 600.0), store("c", "vsan", 4000.0, 1000.0)],
+        }
+    }
+
+    fn vms() -> Vec<ManagedObject> {
+        let v = |moref: &str, name: &str, host: &str, power: &str, cpus: &str, template: &str| {
+            vm(
+                moref,
+                &[
+                    ("name", name),
+                    ("runtime.host", host),
+                    ("runtime.powerState", power),
+                    ("config.hardware.numCPU", cpus),
+                    ("config.hardware.memoryMB", "4096"),
+                    ("config.template", template),
+                ],
+            )
+        };
+        vec![
+            v("vm-1", "app01", "host-1", "poweredOn", "4", "false"),
+            v("vm-2", "app02", "host-1", "poweredOff", "2", "false"),
+            v("vm-3", "tpl-linux", "host-1", "poweredOff", "2", "true"),
+            v("vm-4", "vCLS-1a2b", "host-2", "poweredOn", "1", "false"),
+            v("vm-5", "db01", "host-3", "poweredOn", "8", "false"),
+        ]
+    }
+
+    #[test]
+    fn the_rollup_counts_templates_but_not_vcls() {
+        let mut out = Insights::default();
+        fold(&topology(), &vms(), "vc", &mut out);
+        out.finalize();
+        assert_eq!(out.vms_total, 4, "templates count, vCLS does not");
+        assert_eq!(out.vms_powered_on, 2);
+        assert_eq!(out.vcpus, 16);
+        assert_eq!(out.vram_gib, 16.0);
+    }
+
+    #[test]
+    fn maintenance_is_not_counted_as_disconnected_and_dram_falls_back() {
+        let mut out = Insights::default();
+        fold(&topology(), &vms(), "vc", &mut out);
+        out.finalize();
+        assert_eq!(out.hosts, 3);
+        assert_eq!(out.hosts_in_maintenance, 1);
+        assert_eq!(out.hosts_disconnected, 1);
+        // host-2 reports no tier detail, so its reported memory stands in.
+        assert_eq!(out.dram_gib, 128.0 + 640.0 + 64.0);
+        assert_eq!(out.memory_total_gib, 3.0 * 640.0);
+        assert_eq!(out.vcpu_core_ratio, Some(0.33));
+    }
+
+    #[test]
+    fn storage_is_grouped_by_type_and_the_fullest_comes_first() {
+        let mut out = Insights::default();
+        fold(&topology(), &vms(), "vc", &mut out);
+        out.finalize();
+        assert_eq!(out.storage_used_percent, 71.7, "4300 of 6000 GiB");
+        let kinds: Vec<(&str, usize)> = out.storage_by_type.iter().map(|t| (t.kind.as_str(), t.datastores)).collect();
+        assert_eq!(kinds, vec![("vsan", 1), ("VMFS", 2)]);
+        let fullest: Vec<&str> = out.top_datastores.iter().map(|d| d.name.as_str()).collect();
+        assert_eq!(fullest, vec!["a", "c", "b"]);
+        assert_eq!(out.cluster_summaries[0].hosts, 2);
+    }
 }

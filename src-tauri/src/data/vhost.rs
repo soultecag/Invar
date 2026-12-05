@@ -4,7 +4,9 @@
 //! vSwitch, vPort and vSC_VMK, so those sheets can reuse `PROPS` rather than
 //! re-querying. Every path below was read off the live vCenter first.
 
-use super::common::{bytes_to_gib, ratio, vm_totals_by_host, HostVmTotals, VM_TOTALS_PROPS};
+use super::common::{
+    bytes_to_gib, memory_tier_bytes, ratio, vm_totals_by_host, HostVmTotals, VM_TOTALS_PROPS,
+};
 use super::snapshot::{InventorySnapshot, RowSource, SheetSpec};
 use super::{Cell, Column, Table};
 use crate::vcenter::soap::ManagedObject;
@@ -196,20 +198,6 @@ fn identifying_info(host: &ManagedObject, key: &str) -> Option<String> {
         .filter(|v| !v.is_empty() && v != "Default string")
 }
 
-/// Size of one memory tier, by `HostMemoryTierInfo` type (`DRAM`, `NVMe`).
-///
-/// With memory tiering enabled — the default on this hardware in vSphere 9 —
-/// `hardware.memorySize` is DRAM *plus* the NVMe tier, so a host reporting
-/// 478 GiB may hold only 96 GiB of DRAM. The tiers are broken out rather than
-/// letting one number imply physical RAM.
-fn memory_tier_bytes(host: &ManagedObject, tier_type: &str) -> Option<i64> {
-    host.array_prop("hardware.memoryTierInfo")
-        .iter()
-        .find(|t| t.text_at("type").as_deref() == Some(tier_type))
-        .and_then(|t| t.text_at("size"))
-        .and_then(|s| s.parse().ok())
-}
-
 /// The tier types present, e.g. `DRAM` or `DRAM + NVMe`.
 fn memory_tiering_type(host: &ManagedObject) -> Option<String> {
     let types: Vec<String> = host
@@ -352,6 +340,7 @@ pub const SPEC: SheetSpec = SheetSpec {
     wants_licenses: false,
     wants_about: false,
     wants_files: false,
+    perf: crate::data::perf::Targets::NONE,
     source: RowSource::Host,
     rows,
 };

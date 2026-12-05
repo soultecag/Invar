@@ -109,6 +109,7 @@ pub const SPEC: SheetSpec = SheetSpec {
     wants_licenses: false,
     wants_about: false,
     wants_files: true,
+    perf: crate::data::perf::Targets::NONE,
     // The rows describe files, not an inventory object, so no location columns.
     source: RowSource::None,
     rows,
@@ -159,7 +160,7 @@ mod tests {
             (at(r, "Friendly Path Name"), at(r, "File Name"), at(r, "Path"))
         {
             assert_eq!(path, format!("{folder}{name}"));
-            assert!(path.starts_with('['), "a datastore path starts with [ds] — got {path:?}");
+            assert!(path.starts_with('['), "a datastore path starts with [ds], got {path:?}");
         } else {
             panic!("folder, name and path are all text");
         }

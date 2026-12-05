@@ -234,6 +234,7 @@ pub const SPEC: SheetSpec = SheetSpec {
     wants_licenses: false,
     wants_about: false,
     wants_files: false,
+    perf: crate::data::perf::Targets::NONE,
     // Each row describes a host, so Datacenter and Cluster are appended by the
     // table renderer rather than restated as columns here.
     source: RowSource::Host,

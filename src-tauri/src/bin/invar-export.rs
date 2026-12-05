@@ -31,7 +31,7 @@ use invar_lib::vcenter::{config, SessionCache};
 use std::path::PathBuf;
 
 const USAGE: &str = "\
-invar-export — export vCenter inventory without the desktop app
+invar-export: export vCenter inventory without the desktop app
 
 USAGE:
     invar-export [OPTIONS]
@@ -43,6 +43,8 @@ OUTPUT (at least one is required):
 OPTIONS:
     --config <FILE>      settings file [default: the desktop app's config.json]
     --sheets <A,B,C>     only these sheets, by RVTools name [default: all]
+    --server <HOST>      only this vCenter, as named in the VI SDK Server
+                         column [default: every configured vCenter]
     --include-file-info  also fetch vFileInfo. Off by default: it walks
                          datastore filesystems and can take many minutes
     --list-sheets        print the sheet names and exit
@@ -65,6 +67,7 @@ struct Args {
     xlsx: Option<PathBuf>,
     csv: Option<PathBuf>,
     sheets: Option<Vec<String>>,
+    server: Option<String>,
     include_file_info: bool,
     quiet: bool,
 }
@@ -75,6 +78,7 @@ fn parse_args() -> Result<Args, String> {
         xlsx: None,
         csv: None,
         sheets: None,
+        server: None,
         include_file_info: false,
         quiet: false,
     };
@@ -108,6 +112,7 @@ fn parse_args() -> Result<Args, String> {
                         .collect(),
                 )
             }
+            "--server" => args.server = Some(value("--server")?.trim().to_string()),
             "--include-file-info" => args.include_file_info = true,
             "--quiet" => args.quiet = true,
             other => return Err(format!("unknown argument: {other}")),
@@ -193,7 +198,7 @@ async fn run(args: Args) -> Result<Vec<String>, String> {
             path.display()
         ));
     }
-    let conns = config::resolve(&cfg)?;
+    let conns = config::resolve_scoped(&cfg, args.server.as_deref())?;
     let servers: Vec<String> = conns.iter().map(|c| c.label()).collect();
 
     if !args.quiet {
