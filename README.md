@@ -60,9 +60,10 @@ Alongside the tables:
 ## Screenshots
 
 The app has a light and a dark theme, and follows the operating system unless
-you pick one with the System / Light / Dark switch in the sidebar. These images
-follow your GitHub theme the same way. They show an invented two-vCenter estate,
-not a real one.
+you pick one with the System / Light / Dark switch in the sidebar. A second
+switch, Invar / Clarity, changes to a look built on VMware's Clarity Design
+System. These images show the default look and follow your GitHub theme. They
+show an invented two-vCenter estate, not a real one.
 
 **Environment Overview**: capacity and utilisation across every configured vCenter.
 
@@ -259,3 +260,8 @@ GNU General Public License v3.0 or later. See [`LICENSE`](LICENSE).
 Invar grew out of Dale Hassinger's VMware Explore 2026 hackathon project,
 [VMware-Explore-Hackathon-2026-Live](https://github.com/dalehassinger/VMware-Explore-Hackathon-2026-Live),
 also GPLv3, and still contains parts of its code.
+
+The Clarity look bundles design tokens from
+[`@cds/core`](https://www.npmjs.com/package/@cds/core) (MIT) and the Clarity City
+typeface (SIL Open Font License). Their licence texts are in
+[`src/skins/clarity/vendor`](src/skins/clarity/vendor).
