@@ -353,7 +353,7 @@ function storedPageSize() {
 let pageSize = storedPageSize();
 
 function pagerButton(label, title, target, enabled) {
-  const b = make("button", "ghost small", label);
+  const b = make("button", "ghost", label);
   b.type = "button";
   b.title = title;
   b.setAttribute("aria-label", title);
@@ -711,8 +711,8 @@ function gauge(percent) {
   const clamped = Math.max(0, Math.min(100, percent));
   fill.setAttribute("stroke-dasharray", `${(clamped / 100) * circumference} ${circumference}`);
   fill.setAttribute("transform", `rotate(-90 ${size / 2} ${size / 2})`);
-  if (clamped >= 90) fill.style.stroke = "var(--danger)";
-  else if (clamped >= 75) fill.style.stroke = "var(--warning)";
+  if (clamped >= 90) fill.classList.add("crit");
+  else if (clamped >= 75) fill.classList.add("warn");
   svg.append(fill);
 
   const pct = document.createElementNS(svgNS, "text");

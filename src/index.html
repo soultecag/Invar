@@ -4,16 +4,14 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Invar</title>
+    <link rel="stylesheet" href="vendor/clarity/module.tokens.min.css" />
+    <link rel="stylesheet" href="vendor/clarity/theme.dark.min.css" />
     <link rel="stylesheet" href="styles.css" />
-    <!-- The Clarity skin. Inert until theme.js sets data-skin="clarity". -->
-    <link rel="stylesheet" href="skins/clarity/vendor/module.tokens.min.css" />
-    <link rel="stylesheet" href="skins/clarity/vendor/theme.dark.min.css" />
-    <link rel="stylesheet" href="skins/clarity/clarity.css" />
     <script src="theme.js"></script>
   </head>
   <body>
     <div class="app">
-      <aside class="sidebar">
+      <header class="app-header">
         <div class="brand">
           <!-- The app icon's mark, without its tile: a key column and its
                records. Drawn as SVG so it stays crisp and cannot be knocked out
@@ -37,22 +35,21 @@
           <span>vCenter</span>
           <select id="scope" aria-label="Which vCenter to show"></select>
         </label>
-        <nav id="sheet-nav" class="nav" aria-label="Views and sheets"></nav>
-        <div class="sidebar-footer">
-          <button id="export" class="primary">Export XLSX</button>
+        <div class="app-actions">
+          <button id="export" class="ghost">Export XLSX</button>
           <button id="export-csv" class="ghost">Export CSV</button>
           <button id="open-settings" class="ghost">Settings</button>
-          <div id="theme-switch" class="theme-switch" role="group" aria-label="Appearance">
-            <button type="button" value="system" title="Follow the operating system">System</button>
-            <button type="button" value="light">Light</button>
-            <button type="button" value="dark">Dark</button>
-          </div>
-          <div id="skin-switch" class="theme-switch" role="group" aria-label="Look">
-            <button type="button" value="invar">Invar</button>
-            <button type="button" value="clarity" title="Clarity Design System">Clarity</button>
-          </div>
-          <p id="app-version" class="version"></p>
         </div>
+      </header>
+
+      <aside class="sidebar">
+        <nav id="sheet-nav" class="nav" aria-label="Views and sheets"></nav>
+        <div id="theme-switch" class="theme-switch" role="group" aria-label="Appearance">
+          <button type="button" value="system" title="Follow the operating system">System</button>
+          <button type="button" value="light">Light</button>
+          <button type="button" value="dark">Dark</button>
+        </div>
+        <p id="app-version" class="version"></p>
       </aside>
 
       <main class="content">

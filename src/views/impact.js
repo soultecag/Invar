@@ -212,7 +212,7 @@ function detail(a, options, multiServer) {
 
   const verdict = make("div", `verdict ${a.severity}`);
   const top = make("div", "verdict-top");
-  const back = make("button", "ghost small", "All hosts and datastores");
+  const back = make("button", "ghost", "All hosts and datastores");
   back.type = "button";
   back.addEventListener("click", () => options.onSelect(null));
   const titles = make("div", "verdict-titles");

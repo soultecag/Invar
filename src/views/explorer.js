@@ -362,7 +362,7 @@ function drawResponse(box) {
     make("span", "", r.server),
     make("span", "spacer"),
   );
-  const copy = make("button", "ghost small", "Copy");
+  const copy = make("button", "ghost", "Copy");
   copy.type = "button";
   copy.addEventListener("click", async () => {
     try {
