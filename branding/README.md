@@ -5,7 +5,7 @@ it and should never be edited by hand.
 
 ## The mark
 
-A teal key column with three records beside it. The column doubles as the I of
+A blue key column with three records beside it. The column doubles as the I of
 Invar; the last record is short because real inventory is ragged.
 
 It replaced a blue shield over circuit traces with the letters "VM" inside it.
@@ -14,8 +14,9 @@ security, and detail that turned to mush below 64px. An app icon is read at
 16px in a sidebar far more often than at 512px in a dock, so this one is four
 rectangles and two tones and nothing else.
 
-Colours come from `src/styles.css`: the graphite surface and the single teal
-accent, deliberately not a vendor blue.
+Colours are steps of Clarity's palette, matching the app: the tile is the dark
+of the header bar (construction 900 to 1000), the key column is blue 400, the
+records are construction 200, 400 and 500.
 
 ## Regenerating the icon set
 
