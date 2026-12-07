@@ -5,6 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Invar</title>
     <link rel="stylesheet" href="styles.css" />
+    <!-- The Clarity skin. Inert until theme.js sets data-skin="clarity". -->
+    <link rel="stylesheet" href="skins/clarity/vendor/module.tokens.min.css" />
+    <link rel="stylesheet" href="skins/clarity/vendor/theme.dark.min.css" />
+    <link rel="stylesheet" href="skins/clarity/clarity.css" />
     <script src="theme.js"></script>
   </head>
   <body>
@@ -42,6 +46,10 @@
             <button type="button" value="system" title="Follow the operating system">System</button>
             <button type="button" value="light">Light</button>
             <button type="button" value="dark">Dark</button>
+          </div>
+          <div id="skin-switch" class="theme-switch" role="group" aria-label="Look">
+            <button type="button" value="invar">Invar</button>
+            <button type="button" value="clarity" title="Clarity Design System">Clarity</button>
           </div>
           <p id="app-version" class="version"></p>
         </div>
