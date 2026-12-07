@@ -176,17 +176,24 @@ Verified live 2026-09-03, for the inventory path index:
   cheap. Only its `Zombie` check needs datastore browsing. See
   `docs/RVTOOLS-SHEETS-AND-COLUMNS.md`.
 
-### Performance counters (`QueryPerf`): not yet checked against the lab
+### Performance counters (`QueryPerf`)
 
 `data::perf` feeds vHost Performance and vInfo Performance. It was written while
 the lab was unreachable, from the vim25 reference and a parser known to work
-elsewhere, and its fixtures are hand-written, not captured. **Run `cargo run
---example perf_probe` against the lab before trusting it**, and replace the
-fixtures with what it prints. It shows the counter catalogue ids and the raw
-XML of one `QueryPerf` per entity type, and exits non-zero if a counter is
-missing or nothing came back.
+elsewhere. **Verified 2026-12-05** in the app (0.2.0, on Windows) against the
+lab: a sample for every connected host and every powered-on VM, no warnings,
+and CPU percent and MHz agree on each host's capacity. Its test fixtures are
+still hand-written: replace them with what `cargo run --example perf_probe`
+prints, and run that probe before changing the parser. It shows the counter
+catalogue ids and the raw XML of one `QueryPerf` per entity type, and exits
+non-zero if a counter is missing or nothing came back.
 
-What the code assumes, so a probe can confirm or refute each point:
+**A VM's Memory Usage (%) ending in .99 is correct.** vCenter keeps a VM's
+active memory as a whole percentage of its configured memory, truncates that to
+KiB, and truncates the percentage derived from it again, so 44% arrives as
+4399. Do not "fix" it by rounding: the column reports what vCenter reports.
+
+What the code assumes:
 
 - Counter ids are looked up by name (`cpu.usage.average` and so on) in
   `PerformanceManager.perfCounter`. They differ between vCenters; never hardcode one.

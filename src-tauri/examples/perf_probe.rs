@@ -1,10 +1,11 @@
 //! Show what `QueryPerf` really returns, for one host and one running VM.
 //!
-//! `data::perf` was written while the lab was unreachable, from the vim25
-//! reference and a parser known to work against a live vCenter. This is the
-//! check ground rule 1 asks for: it prints the counter catalogue entries the
-//! performance sheets use and the raw XML of one `QueryPerf` per entity type,
-//! then what `data::perf` made of the whole estate.
+//! `data::perf` was written while the lab was unreachable, and checked in the
+//! app against it afterwards. This is the check ground rule 1 asks for before
+//! changing it: it prints the counter catalogue entries the performance sheets
+//! use and the raw XML of one `QueryPerf` per entity type, then what
+//! `data::perf` made of the whole estate. The XML is what the hand-written
+//! fixtures in `data::perf` should be replaced with.
 //!
 //! ```text
 //! cargo run --example perf_probe

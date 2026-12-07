@@ -8,11 +8,14 @@
 //!
 //! ## Shapes
 //!
-//! **Not yet checked against Invar's lab**, which was unreachable when this
-//! was written. The shapes follow the vim25 reference and a parser that reads
-//! the same counters from a live vCenter (DBH Insights, `collect/js/vim.js`).
-//! Run `cargo run --example perf_probe` against a vCenter before trusting a
-//! change here, and capture the response as a fixture once it has been seen.
+//! Written while the lab was unreachable, from the vim25 reference and a parser
+//! that reads the same counters from a live vCenter (DBH Insights,
+//! `collect/js/vim.js`). **Checked end to end on 2026-12-05**: Invar 0.2.0
+//! against the lab returned a sample for every connected host and every
+//! powered-on VM, with no warnings, and CPU percent and MHz agreed on each
+//! host's capacity. The test fixtures below are still hand-written; replace
+//! them with `cargo run --example perf_probe` output when the lab is reachable,
+//! and run that probe before trusting a change here.
 //!
 //! - `PerformanceManager.perfCounter` is a top-level array, so its members are
 //!   named after their type, `<PerfCounterInfo>`. Each carries `key`,
@@ -31,6 +34,11 @@
 //! As vSphere reports them, and converted only in the sheets: percentages in
 //! hundredths of a percent, CPU in MHz, memory in KiB, network and disk in
 //! KiB per second.
+//!
+//! A VM's `mem.usage` routinely reads one hundredth under a whole number
+//! (1.99, 43.99). That is vCenter, not a conversion fault: active memory is a
+//! whole percentage of configured memory, truncated to KiB, and the usage
+//! derived from it is truncated again, so 44% arrives as 4399. Seen on the lab.
 
 use crate::vcenter::soap::{xml_escape, ManagedObject};
 use crate::vcenter::xml::Element;
